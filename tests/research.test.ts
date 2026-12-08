@@ -91,7 +91,7 @@ describe("runResearch", () => {
   });
 
   it("returns a sources-only report when no LLM key is set", async () => {
-    const fetchMock = vi.fn(async (url: string) => {
+        const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       const path = new URL(url).pathname;
       const json =
         path === "/extract"
@@ -107,7 +107,7 @@ describe("runResearch", () => {
     expect(r.sources.length).toBeGreaterThan(5);
     const searchBodies = fetchMock.mock.calls
       .filter(([u]) => String(u).endsWith("/search"))
-      .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+            .map(([, init]) => JSON.parse(String(init?.body)));
     expect(searchBodies.every((b) => b.search_depth === "basic")).toBe(true);
   });
 });
