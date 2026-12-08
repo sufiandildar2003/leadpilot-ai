@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --color-ink-50: #f5f7fa;
+  --color-ink-100: #e9edf3;
+  --color-ink-200: #d4dbe6;
+  --color-ink-300: #a9b5c8;
+  --color-ink-400: #7b8aa3;
+  --color-ink-500: #58677f;
+  --color-ink-600: #45536a;
+  --color-ink-700: #333f54;
+  --color-ink-800: #1f2a3d;
+  --color-ink-900: #141c2b;
+  --color-ink-950: #0b111c;
+
+  --color-signal-50: #ecfdf7;
+  --color-signal-100: #d1faec;
+  --color-signal-200: #a7f3d9;
+  --color-signal-300: #6ee7c2;
+  --color-signal-400: #34d3a6;
+  --color-signal-500: #10b98a;
+  --color-signal-600: #059673;
+  --color-signal-700: #047a5e;
+  --color-signal-800: #065f4a;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-ink-50);
+  color: var(--color-ink-900);
+}
+
+.grid-backdrop {
+  background-image:
+    linear-gradient(to right, rgb(11 17 28 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(11 17 28 / 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at top, black 40%, transparent 75%);
+}
+
+@media print {
+  body {
+    background: white;
+  }
+  /* Keep score bars, badges and chart colors in the PDF. */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

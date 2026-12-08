@@ -1,0 +1,86 @@
+{
+  "name": "LeadPilot – qualified lead pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "leadpilot",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1f0c6c2-1b1e-4c1e-9a10-000000000001",
+      "name": "Lead webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "leadpilot"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verifies the HMAC signature sent by LeadPilot, then flattens the lead for Sheets.\n// Requires env vars on the n8n instance: WEBHOOK_SECRET and NODE_FUNCTION_ALLOW_BUILTIN=crypto\nconst crypto = require('crypto');\nconst item = $input.first().json;\nconst lead = item.body;\nconst signature = item.headers['x-leadpilot-signature'] || '';\nconst secret = $env.WEBHOOK_SECRET;\n\nif (secret) {\n  const expected = crypto.createHmac('sha256', secret).update(JSON.stringify(lead)).digest('hex');\n  const valid = signature.length === expected.length &&\n    crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));\n  if (!valid) throw new Error('Invalid LeadPilot signature');\n}\n\nreturn [{\n  json: {\n    createdAt: lead.createdAt,\n    tier: lead.tier,\n    score: lead.score,\n    name: lead.name,\n    email: lead.email,\n    phone: lead.phone || '',\n    practiceName: lead.practiceName || '',\n    providers: lead.providers || '',\n    timeline: lead.timeline || '',\n    need: lead.need,\n    reasons: (lead.reasons || []).join('; ')\n  }\n}];"
+      },
+      "id": "a1f0c6c2-1b1e-4c1e-9a10-000000000002",
+      "name": "Verify signature & flatten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "mode": "url", "value": "PASTE_YOUR_GOOGLE_SHEET_URL" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Leads" },
+        "columns": { "mappingMode": "autoMapInputData", "value": {} },
+        "options": {}
+      },
+      "id": "a1f0c6c2-1b1e-4c1e-9a10-000000000003",
+      "name": "Append to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "strict" },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Verify signature & flatten').item.json.tier }}",
+              "rightValue": "hot",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1f0c6c2-1b1e-4c1e-9a10-000000000004",
+      "name": "Is it a hot lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 0]
+    },
+    {
+      "parameters": {
+        "sendTo": "PASTE_SALES_EMAIL",
+        "subject": "=🔥 Hot lead: {{ $('Verify signature & flatten').item.json.name }} (score {{ $('Verify signature & flatten').item.json.score }})",
+        "emailType": "text",
+        "message": "=Name: {{ $('Verify signature & flatten').item.json.name }}\nEmail: {{ $('Verify signature & flatten').item.json.email }}\nPractice: {{ $('Verify signature & flatten').item.json.practiceName }}\nNeed: {{ $('Verify signature & flatten').item.json.need }}\nWhy: {{ $('Verify signature & flatten').item.json.reasons }}\n\nCall within 1 hour.",
+        "options": {}
+      },
+      "id": "a1f0c6c2-1b1e-4c1e-9a10-000000000005",
+      "name": "Alert sales (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [960, -80]
+    }
+  ],
+  "connections": {
+    "Lead webhook": { "main": [[{ "node": "Verify signature & flatten", "type": "main", "index": 0 }]] },
+    "Verify signature & flatten": { "main": [[{ "node": "Append to Google Sheet", "type": "main", "index": 0 }]] },
+    "Append to Google Sheet": { "main": [[{ "node": "Is it a hot lead?", "type": "main", "index": 0 }]] },
+    "Is it a hot lead?": { "main": [[{ "node": "Alert sales (Gmail)", "type": "main", "index": 0 }], []] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
